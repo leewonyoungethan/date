@@ -113,6 +113,13 @@ textarea { flex: 1; min-width: 0; resize: none; font: inherit; color: var(--ink)
 .note { font-size: .78rem; color: var(--bad); min-height: 0; }
 .note:empty { display: none; }
 
+/* Mode switch */
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px; background: var(--bg); border: 1px solid var(--line); border-radius: 14px; }
+.modebtn { border: 0; background: none; padding: 10px 8px; border-radius: 10px; font-family: var(--display); font-size: 1.02rem; color: var(--muted); }
+.modebtn[aria-pressed="true"] { background: var(--panel); color: var(--rose); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.modehelp { margin: -6px 0 0; font-size: .85rem; color: var(--muted); line-height: 1.55; }
+.foul { font-weight: 700; color: var(--bad); }
+
 /* Character maker */
 .card.new { grid-template-columns: 56px 1fr; border-style: dashed; background: var(--bg); }
 .card.new .avatar { background: var(--rose-soft); color: var(--rose); font-size: 1.8rem; }
@@ -156,7 +163,12 @@ textarea { flex: 1; min-width: 0; resize: none; font: inherit; color: var(--ink)
 <div class="app" id="app">
   <section class="select" id="selectView">
     <h1>두근두근 우리 반</h1>
-    <p class="lead">친해지고 싶은 친구를 골라 메시지를 보내 보세요. 친구는 AI가 연기하고, 내가 하는 말에 따라 우정 점수가 오르내려요. 100점이 되면 단짝 친구가 되고, 0점이 되면 친구가 삐져서 말을 안 해요.</p>
+    <p class="lead">모드를 고르고 친구에게 메시지를 보내 보세요. 친구는 AI가 연기하고, 내가 하는 말에 따라 우정 점수가 오르내려요.</p>
+    <div class="modes" role="group" aria-label="게임 모드">
+      <button type="button" class="modebtn" data-mode="friend" aria-pressed="true">단짝 되기 모드</button>
+      <button type="button" class="modebtn" data-mode="sulk" aria-pressed="false">삐지게 만들기 모드</button>
+    </div>
+    <p class="modehelp" id="modeHelp"></p>
     <div class="cards" id="cards"></div>
     <p class="lead" id="unavailable" hidden>이 화면에서는 AI 답장을 쓸 수 없어요. claude.ai에 로그인한 상태로 이 페이지를 열어 주세요.</p>
   </section>
@@ -308,6 +320,30 @@ const CHARS = [
     speech: "casual", affection: 25,
     opening: "야 너 어제 내 톡 왜 안 읽었어?? 나 완전 중요한 얘기 하려고 했는데… 이제 말 안 해줄 거야 흥",
     hints: ["미안 ㅠㅠ 어제 일찍 잤어", "뭔데 궁금해 알려줘", "그럼 말하지 마~"]
+  },
+  {
+    id: "mingyu", name: "정민규", initial: "규", color: "#6b5b5f", tag: "소심한 걱정쟁이 · 6학년",
+    desc: "모든 게 걱정이다. 작은 말에도 상처받고 금방 울먹인다. 난이도 ★★",
+    persona: "정민규, 초등학교 6학년. 사용자와 같은 반. 겁이 많고 걱정이 많아서 '어떡해…', '혹시 나 때문이야?'를 자주 말한다. 작은 농담도 진지하게 받아들여 쉽게 서운해하고 울먹인다. 큰 소리나 재촉을 싫어한다. 곤충 도감과 레고를 좋아하고, 그 얘기를 할 때만 말이 빨라진다. 안심시켜 주고 기다려 주는 친구를 좋아한다.",
+    speech: "casual", affection: 25,
+    opening: "저기… 내일 과학 실험 나랑 같은 조라던데… 나 실험 잘 못해서… 혹시 싫으면 바꿔 달라고 해도 돼…",
+    hints: ["싫긴! 같이 하면 재밌을 거야", "너 곤충 엄청 잘 안다며?", "걱정 좀 그만해 ㅋㅋ"]
+  },
+  {
+    id: "haram", name: "오하람", initial: "람", color: "#c0392b", tag: "승부욕 폭발 피구왕 · 6학년",
+    desc: "직설적이고 승부욕이 엄청나다. 지면 다시 붙자고 조른다. 난이도 ★★",
+    persona: "오하람, 초등학교 6학년. 옆 반 피구왕이자 육상부. 말을 돌려 하지 않고 직설적이다('솔직히 그건 별로야'). 승부욕이 엄청나서 뭐든 내기를 걸고, 지면 다시 붙자고 조른다. 징징대거나 핑계 대는 걸 싫어하고, 당당하고 솔직한 사람을 좋아한다. 떡볶이 내기를 좋아한다.",
+    speech: "casual", affection: 20,
+    opening: "야 너 오늘 피구에서 나 맞힌 거 운이었지? 인정해. 내일 점심시간에 다시 붙어. 진 사람이 떡볶이 사기.",
+    hints: ["운 아니고 실력인데?", "좋아 내일 붙자!", "떡볶이 내기 무서운데…"]
+  },
+  {
+    id: "doyoon", name: "김도윤", initial: "도", color: "#3d6b4f", tag: "게임밖에 모르는 덕후 · 6학년",
+    desc: "게임 얘기만 하고 다른 얘기엔 시큰둥하다. 대답도 대충 한다. 난이도 ★★★",
+    persona: "김도윤, 초등학교 6학년. 사용자의 뒷자리. 게임을 엄청 좋아해서 게임 얘기만 하고, 다른 얘기에는 'ㅇㅇ', '몰라', '그래서?'처럼 대충 대답한다. 게임 용어를 많이 쓰고 잘난 척도 조금 한다. 게임을 잘 모르는 사람을 무시하는 편이지만, 진심으로 배우려 하거나 같이 놀아 주면 엄청 신나서 말이 많아진다.",
+    speech: "casual", affection: 15,
+    opening: "ㅇㅇ 숙제 사진 보냄. 근데 너 어제 업데이트된 거 해봄? 신캐 개사기던데",
+    hints: ["나도 해봤어! 진짜 세더라", "게임 말고 다른 얘기 하자", "신캐가 뭔데? 알려줘"]
   }
 ];
 
@@ -339,11 +375,23 @@ const persistCustoms = () => { try { localStorage.setItem(CKEY, JSON.stringify(c
 const allChars = () => [...CHARS, ...customs];
 const initialOf = name => { const n = name.trim(); return n.length >= 2 ? n.slice(-1) : (n || "?"); };
 let editing = null; // custom char being edited, or null for new
+const MKEY = "dokidoki-class-mode";
+let mode = "friend";
+try { if (localStorage.getItem(MKEY) === "sulk") mode = "sulk"; } catch (e) {}
+const sk = id => (mode === "sulk" ? "sulk:" : "") + id;
+const SULK_START = 70;
+const SULK_HINTS = ["아 맞다 그 약속 까먹었다 ㅋ", "솔직히 내가 너보다 잘하지 않냐?", "ㅇㅇ", "어제 다른 애랑 놀았는데 완전 재밌었어"];
+function renderMode() {
+  for (const b of document.querySelectorAll(".modebtn")) b.setAttribute("aria-pressed", String(b.dataset.mode === mode));
+  $("modeHelp").textContent = mode === "sulk"
+    ? "친구를 약 올려서 삐지게 만드는 게 목표예요. 점수 70에서 시작해 0까지 떨어뜨리면 성공! 단, 욕이나 진짜 상처 주는 말은 반칙이라 오히려 점수가 올라가요."
+    : "친구와 친해지는 게 목표예요. 우정 점수를 100까지 올리면 단짝 친구가 돼요. 0이 되면 친구가 삐져서 끝나요.";
+}
 
 function fresh(c) {
-  return { affection: c.affection, ended: null, msgs: [{ role: "assistant", content: c.opening }] };
+  return { affection: mode === "sulk" ? SULK_START : c.affection, ended: null, msgs: [{ role: "assistant", content: c.opening }] };
 }
-function state() { return saves[current.id] || (saves[current.id] = fresh(current)); }
+function state() { const k = sk(current.id); return saves[k] || (saves[k] = fresh(current)); }
 
 /* ---------- select view ---------- */
 function renderCards() {
@@ -357,7 +405,7 @@ function renderCards() {
     const t = document.createElement("span"); t.className = "tag"; t.textContent = c.tag;
     const d = document.createElement("span"); d.className = "desc"; d.textContent = c.desc;
     m.append(n, t, d);
-    const s = saves[c.id];
+    const s = saves[sk(c.id)];
     if (s && s.msgs.length > 1) { const sv = document.createElement("span"); sv.className = "saved"; sv.textContent = `이어서 대화하기 · 우정 ${s.affection} (${stageOf(s.affection)})`; m.append(sv); }
     b.append(av, m);
     b.onclick = () => openChat(c);
@@ -429,7 +477,7 @@ function renderDelete(asking) {
   const y = document.createElement("button"); y.type = "button"; y.className = "btn danger"; y.textContent = "삭제하기";
   y.onclick = () => {
     customs = customs.filter(x => x.id !== editing.id); persistCustoms();
-    delete saves[editing.id]; persist();
+    delete saves[editing.id]; delete saves["sulk:" + editing.id]; persist();
     editing = null; current = null; showView("selectView"); renderCards();
   };
   const n = document.createElement("button"); n.type = "button"; n.className = "btn"; n.textContent = "아니요";
@@ -459,8 +507,8 @@ function saveMaker(e) {
   let c;
   if (editing) {
     c = editing; Object.assign(c, data);
-    const st = saves[c.id];
-    if (st && st.msgs.length <= 1) saves[c.id] = fresh(c); // 아직 대화 전이면 새 첫 메시지·점수로 시작
+    const st = saves[sk(c.id)];
+    if (st && st.msgs.length <= 1) saves[sk(c.id)] = fresh(c); // 아직 대화 전이면 새 첫 메시지·점수로 시작
     else if (st) st.msgs[0].content = opening;
     persist();
   } else {
@@ -526,11 +574,11 @@ function updateHeader() {
   const a = state().affection;
   $("hBar").style.width = a + "%";
   $("hNum").textContent = a + " / 100";
-  $("hStage").textContent = stageOf(a);
+  $("hStage").textContent = mode === "sulk" ? "삐지게 모드 · " + stageOf(a) : stageOf(a);
 }
 function renderHints() {
   const h = $("hints"); h.textContent = "";
-  for (const t of current.hints) {
+  for (const t of (mode === "sulk" ? SULK_HINTS : current.hints)) {
     const b = document.createElement("button"); b.className = "hint"; b.type = "button"; b.textContent = t;
     b.onclick = () => { $("msg").value = t; autosize(); $("msg").focus(); };
     h.append(b);
@@ -557,10 +605,12 @@ function bubble(m) {
     const chips = document.createElement("div"); chips.className = "chips";
     if (m.delta !== undefined) {
       const d = document.createElement("span");
-      d.className = "delta " + (m.delta > 0 ? "up" : m.delta < 0 ? "down" : "zero");
+      const good = mode === "sulk" ? m.delta < 0 : m.delta > 0, bad = mode === "sulk" ? m.delta > 0 : m.delta < 0;
+      d.className = "delta " + (good ? "up" : bad ? "down" : "zero");
       d.textContent = (m.delta > 0 ? "우정 +" : m.delta < 0 ? "우정 " : "우정 ±") + m.delta;
       chips.append(d);
     }
+    if (m.foul) { const f = document.createElement("span"); f.className = "foul"; f.textContent = "반칙!"; chips.append(f); }
     if (m.mood) { const md = document.createElement("span"); md.className = "mood"; md.textContent = "· " + m.mood; chips.append(md); }
     if (m.thought) {
       const p = document.createElement("button"); p.className = "peek"; p.type = "button"; p.textContent = "속마음 보기";
@@ -576,7 +626,10 @@ function endingCard(kind) {
   const e = document.createElement("div"); e.className = "ending";
   const b = document.createElement("b");
   const p = document.createElement("span");
-  if (kind === "happy") { b.textContent = "단짝 친구 성공!"; p.textContent = `${current.name}(이)랑 단짝 친구가 되었어요. 대화는 계속 이어갈 수 있어요.`; }
+  if (mode === "sulk") {
+    if (kind === "bad") { b.textContent = "삐지게 만들기 성공!"; p.textContent = `${current.name}(이)가 완전히 삐졌어요. 미션 성공! '처음부터'를 눌러 다시 도전할 수 있어요.`; }
+    else { b.textContent = "미션 실패… 오히려 단짝이 됐어요"; p.textContent = `약 올리려다 ${current.name}(이)랑 너무 친해져 버렸어요.`; }
+  } else if (kind === "happy") { b.textContent = "단짝 친구 성공!"; p.textContent = `${current.name}(이)랑 단짝 친구가 되었어요. 대화는 계속 이어갈 수 있어요.`; }
   else { b.textContent = "친구가 삐졌어요"; p.textContent = `${current.name}(이)가 삐져서 대답을 안 해요. '처음부터'를 눌러 다시 시작해 보세요.`; }
   e.append(b, p); return e;
 }
@@ -597,6 +650,13 @@ function updateComposer() {
   $("msg").placeholder = blocked ? "친구가 삐져서 메시지를 보낼 수 없어요" : !sample ? (sampleReady ? "이 화면에서는 AI 답장을 쓸 수 없어요" : "연결하는 중…") : "메시지를 입력하세요";
 }
 function autosize() { const t = $("msg"); t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 120) + "px"; updateComposer(); }
+
+const SULK_RULES = `[삐지게 만들기 모드]
+- 사용자는 캐릭터를 약 올려서 삐지게 만드는 장난 게임을 하는 중이다. 캐릭터는 그 사실을 모른다.
+- 약속 까먹은 척, 자랑, 약 올리기, 성의 없는 대답, 다른 친구 얘기만 하기, 장난 등 얄미운 행동에는 캐릭터 성격대로 서운해하거나 짜증 내며 점수를 깎는다. 얄밉고 재치 있을수록 많이 깎는다.
+- 사용자가 다정하게 굴면 점수가 오른다.
+- 반칙: 욕설, 외모·가족·성적 비하, 따돌리겠다는 말, 진짜로 상처 주는 말. 이런 말이 나오면 foul을 true로 하고, 캐릭터는 "그건 장난 아니고 진짜 나쁜 말이야"처럼 말하며, affection_delta는 +5로 한다(반칙이라 삐지게 만들기에 실패).
+- 그 외에는 foul을 false로 둔다.`;
 
 function buildPrompt(st) {
   const c = current;
@@ -622,10 +682,11 @@ ${c.persona}${c.speech ? "\n말투: " + SPEECH[c.speech] : ""}
 - affection_delta 범위는 -15 ~ +10 정수. 공정하게 평가해라.
 - 무섭거나 폭력적이거나 어른들 이야기 같은 부적절한 요청은 "그런 얘기 말고 딴 얘기 하자"처럼 넘기고 점수를 조금 깎는다.
 - 사용자가 진짜로 힘들거나 위험한 일(괴롭힘, 다침 등)을 말하면 캐릭터로서 걱정해 주고, 부모님이나 선생님께 꼭 말하라고 권한다.
+${mode === "sulk" ? SULK_RULES : "- foul은 항상 false로 둔다."}
 
 [출력 형식]
 아래 JSON 하나만 출력한다. 다른 글자는 쓰지 마라.
-{"reply": "캐릭터의 메신저 답장", "affection_delta": 정수, "mood": "신남|기쁨|평온|당황|서운|속상 중 하나", "thought": "캐릭터의 속마음 한 문장"}
+{"reply": "캐릭터의 메신저 답장", "affection_delta": 정수, "mood": "신남|기쁨|평온|당황|서운|속상 중 하나", "thought": "캐릭터의 속마음 한 문장", "foul": true 또는 false}
 
 대화는 아래부터 이어진다. 첫 메시지는 캐릭터가 먼저 보낸 것이다:
 "${c.opening}"`;
@@ -667,7 +728,7 @@ async function send() {
     delta = Math.max(-15, Math.min(10, delta));
     const before = st.affection;
     st.affection = Math.max(0, Math.min(100, st.affection + delta));
-    const aMsg = { role: "assistant", content: reply, delta: st.affection - before, mood: String(out.mood || "").slice(0, 10), thought: String(out.thought || "").slice(0, 200) };
+    const aMsg = { role: "assistant", content: reply, delta: st.affection - before, foul: mode === "sulk" && out.foul === true, mood: String(out.mood || "").slice(0, 10), thought: String(out.thought || "").slice(0, 200) };
     st.msgs.push(aMsg);
     if (st.affection >= 100 && !st.ended) st.ended = "happy";
     if (st.affection <= 0) st.ended = "bad";
@@ -694,7 +755,7 @@ async function send() {
 
 function resetChat() {
   ctl?.abort();
-  saves[current.id] = fresh(current); persist();
+  saves[sk(current.id)] = fresh(current); persist();
   $("note").textContent = "";
   renderLog(); updateHeader(); updateComposer();
 }
@@ -713,6 +774,11 @@ $("msg").addEventListener("keydown", e => {
   if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); }
 });
 
+for (const b of document.querySelectorAll(".modebtn")) b.onclick = () => {
+  mode = b.dataset.mode; try { localStorage.setItem(MKEY, mode); } catch (e) {}
+  renderMode(); renderCards();
+};
+renderMode();
 renderCards();
 (async () => {
   try { sample = window.claude ? await window.claude.use("sample") : null; } catch (e) { sample = null; }
