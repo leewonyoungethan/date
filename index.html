@@ -587,10 +587,40 @@ const DEFAULT_SLANG = [
   { w: "어쩔티비", m: "'어쩌라고'를 장난스럽게 하는 말", e: "어쩔티비 ㅋㅋ" },
   { w: "알잘딱깔센", m: "알아서 잘 딱 깔끔하고 센스 있게", e: "모둠 발표 알잘딱깔센으로 하자" },
   { w: "ㄹㅇ", m: "진짜, 리얼", e: "ㄹㅇ 맛있음" },
-  { w: "ㅇㅈ", m: "인정", e: "ㅇㅈ 그건 네가 맞음" }
+  { w: "ㅇㅈ", m: "인정", e: "ㅇㅈ 그건 네가 맞음" },
+  { w: "킹정", m: "완전 인정", e: "ㅇㅇ 그건 킹정" },
+  { w: "국룰", m: "다들 당연히 그렇게 하는 것, 정해진 규칙처럼", e: "떡볶이엔 튀김 찍먹이 국룰이지" },
+  { w: "가보자고", m: "해 보자, 신나게 시작하자", e: "내일 피구 결승 가보자고" },
+  { w: "그잡채", m: "그 자체", e: "너 오늘 귀찮음 그잡채임" },
+  { w: "너 T야?", m: "공감 안 해 주고 너무 이성적으로 말할 때 하는 말 (MBTI)", e: "나 슬픈데 그렇게 말함? 너 T야?" },
+  { w: "어쩔티비 저쩔티비", m: "어쩌라고에 받아치는 장난 말싸움", e: "어쩔티비~ 저쩔티비~" },
+  { w: "찐친", m: "진짜 친한 친구", e: "우리 이제 찐친임" },
+  { w: "실화냐", m: "진짜야? 믿기지 않을 때", e: "숙제 3장 실화냐" },
+  { w: "갑분싸", m: "갑자기 분위기 싸해짐", e: "선생님 들어오셔서 갑분싸" },
+  { w: "핵노잼 / 꿀잼", m: "엄청 재미없음 / 엄청 재미있음", e: "그 영화 핵노잼이던데" },
+  { w: "개-", m: "앞에 붙여서 '엄청'이라는 뜻 (개웃김, 개좋아)", e: "아 개웃기네 ㅋㅋ" },
+  { w: "도파민", m: "엄청 짜릿하고 신나는 것", e: "롤러코스터 도파민 터짐" },
+  { w: "점메추", m: "점심 메뉴 추천해 줘", e: "점메추 좀" },
+  { w: "반모", m: "반말 모드 하자 (반말로 편하게 말하기)", e: "우리 반모 ㄱ?" },
+  { w: "ㄱㄱ", m: "고고, 가자, 하자", e: "pc방 말고 놀이터 ㄱㄱ" },
+  { w: "ㄱㅊ", m: "괜찮아", e: "ㄱㅊ ㄱㅊ 신경 쓰지 마" },
+  { w: "ㅇㄱㄹㅇ", m: "이거 레알, 이거 진짜", e: "ㅇㄱㄹㅇ 맛집임" },
+  { w: "ㅎㅇ / ㅂㅂ", m: "하이(안녕) / 바이바이", e: "ㅎㅇ 뭐함" },
+  { w: "ㅈㅅ", m: "죄송, 미안", e: "아 ㅈㅅ 늦게 봄" },
+  { w: "TMI", m: "안 궁금한 너무 많은 정보", e: "TMI인데 나 어제 꿈에 공룡 나옴" }
 ];
+const SLANG_VER = 2;
 let slang = DEFAULT_SLANG.slice();
-try { const v = JSON.parse(localStorage.getItem(SLANG_KEY) || "null"); if (Array.isArray(v)) slang = v; } catch (e) {}
+try {
+  const v = JSON.parse(localStorage.getItem(SLANG_KEY) || "null");
+  if (Array.isArray(v)) slang = v;
+  // 예전에 저장된 사전에도 새 기본 유행어를 채워 넣어요 (내가 넣은 말은 그대로)
+  if (Number(localStorage.getItem(SLANG_KEY + "-ver") || 1) < SLANG_VER) {
+    for (const d of DEFAULT_SLANG) if (!slang.some(x => x.w === d.w)) slang.push(d);
+    localStorage.setItem(SLANG_KEY, JSON.stringify(slang));
+    localStorage.setItem(SLANG_KEY + "-ver", String(SLANG_VER));
+  }
+} catch (e) {}
 const persistSlang = () => { try { localStorage.setItem(SLANG_KEY, JSON.stringify(slang)); } catch (e) {} };
 function renderSlang() {
   $("slangCount").textContent = `${slang.length}개 · 친구들이 쓰는 요즘 말 가르치기`;
@@ -611,7 +641,7 @@ function addSlang(ev) {
   ev.preventDefault();
   const w = $("sWord").value.trim(), m = $("sMean").value.trim(), e = $("sEx").value.trim();
   if (!w || !m) { $("slangNote").textContent = "유행어와 뜻을 둘 다 적어 주세요."; return; }
-  if (slang.length >= 60) { $("slangNote").textContent = "60개까지만 넣을 수 있어요. 안 쓰는 말을 빼 주세요."; return; }
+  if (slang.length >= 100) { $("slangNote").textContent = "100개까지만 넣을 수 있어요. 안 쓰는 말을 빼 주세요."; return; }
   const i = slang.findIndex(x => x.w === w);
   if (i >= 0) slang.splice(i, 1);
   slang.unshift({ w, m, e });
