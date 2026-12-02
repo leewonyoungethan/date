@@ -1,0 +1,693 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>두근두근 우리 반</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* Layout: one-screen messenger — header with affection gauge, scrolling chat, composer pinned at bottom. */
+:root {
+  --bg: #f7f2f3;
+  --panel: #ffffff;
+  --ink: #2b2026;
+  --muted: #8a7a82;
+  --line: #eadfe3;
+  --rose: #d2456c;
+  --rose-soft: #fbe3ea;
+  --mine: #2f6f68;
+  --mine-ink: #ffffff;
+  --theirs: #ffffff;
+  --good: #2f8a5b;
+  --bad: #c0392b;
+  --display: "Jua", "Noto Sans KR", system-ui, sans-serif;
+  --body: "Noto Sans KR", system-ui, -apple-system, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #17121a; --panel: #211a24; --ink: #f2e9ee; --muted: #a8949f; --line: #362b39;
+    --rose: #ff7398; --rose-soft: #3a2230; --mine: #3d8f86; --mine-ink: #ffffff; --theirs: #2a222e;
+    --good: #5cc78d; --bad: #ff7b6b; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #17121a; --panel: #211a24; --ink: #f2e9ee; --muted: #a8949f; --line: #362b39;
+  --rose: #ff7398; --rose-soft: #3a2230; --mine: #3d8f86; --mine-ink: #ffffff; --theirs: #2a222e;
+  --good: #5cc78d; --bad: #ff7b6b; color-scheme: dark;
+}
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; }
+* { box-sizing: border-box; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, textarea:focus-visible { outline: 2px solid var(--rose); outline-offset: 2px; }
+
+.app { height: 100%; max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; background: var(--panel); border-inline: 1px solid var(--line); }
+
+/* Character select */
+.select { flex: 1; overflow-y: auto; padding-block: 28px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 18px; }
+.select h1 { font-family: var(--display); font-weight: 400; font-size: 2.1rem; margin: 0; color: var(--rose); text-wrap: balance; }
+.select p.lead { margin: 0; color: var(--muted); line-height: 1.6; }
+.cards { display: grid; gap: 12px; }
+.card { text-align: left; display: grid; grid-template-columns: 56px 1fr; gap: 14px; align-items: center; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); transition: border-color .15s, transform .15s; }
+.card:hover { border-color: var(--rose); transform: translateY(-1px); }
+.card .meta { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.card .name { font-family: var(--display); font-size: 1.25rem; }
+.card .tag { font-size: .8rem; color: var(--rose); letter-spacing: .02em; }
+.card .desc { font-size: .88rem; color: var(--muted); line-height: 1.5; }
+.card .saved { font-size: .78rem; color: var(--mine); }
+.avatar { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; font-family: var(--display); font-size: 1.5rem; color: #fff; flex: none; }
+.avatar.sm { width: 38px; height: 38px; font-size: 1.05rem; }
+
+/* Chat header */
+.head { display: flex; align-items: center; gap: 12px; padding-block: 10px; padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px)); border-bottom: 1px solid var(--line); }
+.back { border: 0; background: none; font-size: 1.3rem; padding: 4px 8px; border-radius: 8px; color: var(--muted); }
+.back:hover { background: var(--rose-soft); color: var(--rose); }
+.who { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.who .top { display: flex; align-items: baseline; gap: 8px; }
+.who .nm { font-family: var(--display); font-size: 1.15rem; }
+.who .stage { font-size: .75rem; color: var(--rose); background: var(--rose-soft); padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.gauge { display: flex; align-items: center; gap: 8px; font-size: .78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bar { flex: 1; height: 7px; background: var(--line); border-radius: 99px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--rose); border-radius: 99px; transition: width .6s cubic-bezier(.2,.8,.2,1); }
+.reset { border: 1px solid var(--line); background: none; font-size: .78rem; padding: 5px 10px; border-radius: 999px; color: var(--muted); }
+.reset:hover { color: var(--bad); border-color: var(--bad); }
+
+/* Messages */
+.log { flex: 1; overflow-y: auto; padding-block: 16px; padding-left: max(14px, env(safe-area-inset-left, 0px)); padding-right: max(14px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 10px; }
+.day { align-self: center; font-size: .75rem; color: var(--muted); background: var(--bg); padding: 4px 12px; border-radius: 99px; }
+.row { display: flex; gap: 8px; align-items: flex-end; max-width: 100%; }
+.row.me { justify-content: flex-end; }
+.stack { display: flex; flex-direction: column; gap: 4px; min-width: 0; max-width: 78%; }
+.row.me .stack { align-items: flex-end; }
+.bubble { padding: 9px 13px; border-radius: 18px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.them .bubble { background: var(--theirs); border: 1px solid var(--line); border-bottom-left-radius: 6px; }
+.me .bubble { background: var(--mine); color: var(--mine-ink); border-bottom-right-radius: 6px; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: .74rem; }
+.delta { font-weight: 700; font-variant-numeric: tabular-nums; }
+.delta.up { color: var(--good); } .delta.down { color: var(--bad); } .delta.zero { color: var(--muted); }
+.mood { color: var(--muted); }
+.peek { border: 0; background: none; color: var(--rose); font-size: .74rem; padding: 0; text-decoration: underline dotted; }
+.thought { font-size: .82rem; color: var(--muted); font-style: italic; background: var(--rose-soft); padding: 6px 10px; border-radius: 10px; }
+.typing .bubble { display: flex; gap: 4px; padding: 13px 14px; }
+.typing .bubble span { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); animation: blink 1.2s infinite; }
+.typing .bubble span:nth-child(2) { animation-delay: .2s; } .typing .bubble span:nth-child(3) { animation-delay: .4s; }
+@keyframes blink { 0%, 60%, 100% { opacity: .25 } 30% { opacity: 1 } }
+.system { align-self: center; text-align: center; font-size: .85rem; color: var(--muted); max-width: 90%; line-height: 1.5; }
+.ending { align-self: stretch; text-align: center; padding: 18px; border-radius: 16px; border: 1px solid var(--rose); background: var(--rose-soft); display: flex; flex-direction: column; gap: 6px; }
+.ending b { font-family: var(--display); font-weight: 400; font-size: 1.5rem; color: var(--rose); }
+
+/* Composer */
+.compose { border-top: 1px solid var(--line); padding-block: 10px; padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 8px; }
+.hints { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.hint { flex: none; border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 5px 11px; font-size: .8rem; color: var(--muted); }
+.hint:hover { color: var(--rose); border-color: var(--rose); }
+.inrow { display: flex; gap: 8px; align-items: flex-end; }
+textarea { flex: 1; min-width: 0; resize: none; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 20px; padding: 10px 14px; max-height: 120px; line-height: 1.45; }
+.send { border: 0; background: var(--rose); color: #fff; border-radius: 20px; padding: 10px 18px; font-weight: 700; }
+.send:disabled { opacity: .45; cursor: default; }
+.note { font-size: .78rem; color: var(--bad); min-height: 0; }
+.note:empty { display: none; }
+
+/* Character maker */
+.card.new { grid-template-columns: 56px 1fr; border-style: dashed; background: var(--bg); }
+.card.new .avatar { background: var(--rose-soft); color: var(--rose); font-size: 1.8rem; }
+.mine-tag { font-size: .72rem; color: var(--mine); border: 1px solid currentColor; border-radius: 99px; padding: 0 7px; margin-left: 6px; vertical-align: 2px; font-family: var(--body); }
+.headtitle { flex: 1; font-family: var(--display); font-size: 1.2rem; }
+.form { flex: 1; overflow-y: auto; padding-block: 18px 28px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 16px; }
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.field > label, .field > .lbl { font-weight: 700; font-size: .88rem; }
+.field small { color: var(--muted); font-size: .78rem; line-height: 1.45; }
+.field input[type=text], .field textarea, .field select { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; width: 100%; max-height: none; resize: vertical; }
+.field textarea { border-radius: 12px; min-height: 84px; }
+.field input:focus-visible, .field select:focus-visible { outline: 2px solid var(--rose); outline-offset: 1px; }
+.preview { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; background: var(--bg); }
+.preview .meta { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.preview .name { font-family: var(--display); font-size: 1.2rem; }
+.preview .tag { font-size: .8rem; color: var(--muted); }
+.swatches { display: flex; gap: 10px; flex-wrap: wrap; }
+.swatches label { position: relative; }
+.swatches input { position: absolute; opacity: 0; inset: 0; }
+.swatches span { display: block; width: 32px; height: 32px; border-radius: 50%; border: 3px solid transparent; box-shadow: 0 0 0 1px var(--line); cursor: pointer; }
+.swatches input:checked + span { border-color: var(--panel); box-shadow: 0 0 0 2px var(--ink); }
+.swatches input:focus-visible + span { outline: 2px solid var(--rose); outline-offset: 2px; }
+.range { display: flex; align-items: center; gap: 12px; font-variant-numeric: tabular-nums; }
+.range input { flex: 1; accent-color: var(--rose); }
+.ai { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 12px; border: 1px dashed var(--rose); border-radius: 14px; }
+.ai p { margin: 0; flex: 1 1 220px; font-size: .84rem; color: var(--muted); line-height: 1.5; }
+.btn { border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 9px 16px; font-weight: 700; }
+.btn.primary { background: var(--rose); border-color: var(--rose); color: #fff; }
+.btn.ghost-rose { color: var(--rose); border-color: var(--rose); background: none; }
+.btn.danger { color: var(--bad); border-color: var(--bad); background: none; }
+.btn:disabled { opacity: .5; cursor: default; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: space-between; align-items: center; }
+.actions .right { display: flex; gap: 10px; margin-left: auto; }
+.formnote { font-size: .82rem; color: var(--bad); }
+.formnote:empty { display: none; }
+.confirm { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: .85rem; }
+
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+
+<div class="app" id="app">
+  <section class="select" id="selectView">
+    <h1>두근두근 우리 반</h1>
+    <p class="lead">친해지고 싶은 친구를 골라 메시지를 보내 보세요. 친구는 AI가 연기하고, 내가 하는 말에 따라 우정 점수가 오르내려요. 100점이 되면 단짝 친구가 되고, 0점이 되면 친구가 삐져서 말을 안 해요.</p>
+    <div class="cards" id="cards"></div>
+    <p class="lead" id="unavailable" hidden>이 화면에서는 AI 답장을 쓸 수 없어요. claude.ai에 로그인한 상태로 이 페이지를 열어 주세요.</p>
+  </section>
+
+  <section id="chatView" hidden style="display:flex;flex-direction:column;flex:1;min-height:0">
+    <header class="head">
+      <button class="back" id="backBtn" aria-label="상대 선택으로 돌아가기">‹</button>
+      <div class="avatar sm" id="hAvatar"></div>
+      <div class="who">
+        <div class="top"><span class="nm" id="hName"></span><span class="stage" id="hStage"></span></div>
+        <div class="gauge"><span>우정</span><div class="bar"><i id="hBar"></i></div><span id="hNum"></span></div>
+      </div>
+      <button class="reset" id="editBtn" hidden>수정</button>
+      <button class="reset" id="resetBtn">처음부터</button>
+    </header>
+    <div class="log" id="log" aria-live="polite"></div>
+    <div class="compose">
+      <div class="hints" id="hints"></div>
+      <div class="inrow">
+        <textarea id="msg" rows="1" placeholder="메시지를 입력하세요" maxlength="400"></textarea>
+        <button class="send" id="sendBtn">보내기</button>
+      </div>
+      <div class="note" id="note"></div>
+    </div>
+  </section>
+
+  <section id="makeView" hidden style="display:flex;flex-direction:column;flex:1;min-height:0">
+    <header class="head">
+      <button class="back" id="makeBack" aria-label="상대 선택으로 돌아가기">‹</button>
+      <span class="headtitle" id="makeTitle">캐릭터 만들기</span>
+    </header>
+    <form class="form" id="makeForm" novalidate>
+      <div class="preview">
+        <div class="avatar" id="pvAvatar">?</div>
+        <div class="meta"><span class="name" id="pvName">이름을 입력하세요</span><span class="tag" id="pvTag">한 줄 소개</span></div>
+      </div>
+
+      <div class="field">
+        <label for="fName">이름</label>
+        <input type="text" id="fName" maxlength="12" placeholder="예: 한지우" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="fTag">한 줄 소개</label>
+        <input type="text" id="fTag" maxlength="30" placeholder="예: 옆 반 친구 · 5학년" autocomplete="off">
+      </div>
+
+      <div class="ai" id="aiBox">
+        <p>이름과 한 줄 소개만 적고 AI에게 나머지를 맡길 수 있어요. 비어 있는 칸만 채워요.</p>
+        <button type="button" class="btn ghost-rose" id="aiFill">AI로 채우기</button>
+      </div>
+
+      <div class="field">
+        <label for="fPersona">성격과 설정</label>
+        <textarea id="fPersona" maxlength="800" placeholder="예: 줄넘기를 엄청 잘하고 웃음이 많다. 떡볶이를 제일 좋아한다. 강아지를 키운다. 친구를 놀리는 사람은 싫어한다."></textarea>
+        <small>성격, 좋아하는 것과 싫어하는 것, 나와 어떤 사이인지 적어 주세요. 자세할수록 캐릭터가 생생해져요.</small>
+      </div>
+      <div class="field">
+        <label for="fSpeech">말투</label>
+        <select id="fSpeech">
+          <option value="formal-then-casual">처음엔 존댓말, 친해지면 반말</option>
+          <option value="formal">끝까지 존댓말</option>
+          <option value="casual">처음부터 반말</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="fOpening">첫 메시지</label>
+        <textarea id="fOpening" maxlength="300" placeholder="캐릭터가 먼저 보내는 메시지예요. 예: 저기, 아까 회의 때 제 편 들어 주셔서 고마웠어요."></textarea>
+      </div>
+      <div class="field">
+        <label for="fHints">추천 답장</label>
+        <textarea id="fHints" maxlength="200" placeholder="한 줄에 하나씩, 최대 3개"></textarea>
+        <small>입력창 위에 나오는 예시 문장이에요. 비워 두면 기본 문장을 써요.</small>
+      </div>
+      <div class="field">
+        <span class="lbl" id="affLbl">처음 우정 점수</span>
+        <div class="range"><input type="range" id="fAff" min="5" max="70" step="5" value="25" aria-labelledby="affLbl"><span id="fAffNum">25</span></div>
+      </div>
+      <div class="field">
+        <span class="lbl">프로필 색</span>
+        <div class="swatches" id="swatches" role="radiogroup" aria-label="프로필 색"></div>
+      </div>
+
+      <div class="formnote" id="formNote"></div>
+      <div class="actions">
+        <div class="confirm" id="delArea"></div>
+        <div class="right">
+          <button type="button" class="btn" id="makeCancel">취소</button>
+          <button type="submit" class="btn primary" id="makeSave">저장하고 대화하기</button>
+        </div>
+      </div>
+    </form>
+  </section>
+</div>
+
+<script>
+const CHARS = [
+  {
+    id: "hayoon", name: "서하윤", initial: "윤", color: "#d2456c", tag: "우리 반 친구 · 5학년",
+    desc: "밝고 장난기 많은 반 친구. 고양이랑 슬라임을 좋아한다.",
+    persona: "서하윤, 초등학교 5학년. 사용자와 같은 반. 밝고 장난기 많고 말이 빠르다. 'ㅋㅋ'를 자주 쓴다. 고양이, 슬라임 만들기, 아이돌 노래를 좋아한다. 친구를 놀리거나 거짓말하는 건 싫어한다.",
+    speech: "casual", affection: 30,
+    opening: "야 너 오늘 급식 디저트 푸딩 안 먹었지? ㅋㅋ 그거 나 주려고 남긴 거였어?",
+    hints: ["ㅋㅋ 아니 배불러서 그랬어", "너 고양이 키워?", "내일 쉬는 시간에 같이 놀래?"]
+  },
+  {
+    id: "dohyun", name: "강도현", initial: "현", color: "#3a5a8c", tag: "옆 반 축구부 · 5학년",
+    desc: "말수는 적지만 은근히 잘 챙겨 주는 옆 반 친구. 축구를 엄청 잘한다.",
+    persona: "강도현, 초등학교 5학년. 사용자의 옆 반 친구이고 학교 축구부. 말수가 적고 짧게 말한다. 겉으로는 무뚝뚝하지만 속으로는 친구를 잘 챙긴다. 칭찬을 받으면 쑥스러워서 말을 돌린다. 축구와 게임, 라면을 좋아한다.",
+    speech: "casual", affection: 20,
+    opening: "아까 체육 시간에 너 패스 잘하더라. 내일 점심시간에 축구 할 사람 모자란데 올래?",
+    hints: ["좋아! 몇 시에 가면 돼?", "나 축구 잘 못하는데 괜찮아?", "너 진짜 공 잘 차더라"]
+  },
+  {
+    id: "rin", name: "이린", initial: "린", color: "#5b7d4a", tag: "새로 전학 온 친구 · 5학년",
+    desc: "조용하고 수줍음이 많은 전학생. 그림 얘기만 나오면 신이 난다.",
+    persona: "이린, 초등학교 5학년. 이번 주에 사용자의 반으로 전학 왔다. 조용하고 수줍음이 많아 말끝을 흐리거나 '…'을 자주 쓴다. 그림 그리기와 동화책을 좋아한다. 아직 친구가 없어서 조금 외롭다. 천천히 다정하게 다가와 주는 친구에게 마음을 연다.",
+    speech: "casual", affection: 25,
+    opening: "저기… 아까 지우개 빌려줘서 고마워… 나 아직 친구가 없어서… 말 걸어 줘서 좋았어.",
+    hints: ["별거 아니야! 내일도 빌려줄게", "너 그림 잘 그린다며?", "쉬는 시간에 같이 놀자"]
+  }
+];
+
+const STAGES = [
+  [0, "삐짐"], [1, "어색한 사이"], [20, "아는 사이"], [40, "친구"], [60, "친한 친구"], [80, "베프 직전"], [100, "단짝 친구"]
+];
+const stageOf = a => { let s = STAGES[0][1]; for (const [min, label] of STAGES) if (a >= min) s = label; return s; };
+
+const $ = id => document.getElementById(id);
+const KEY = "dokidoki-class-v2";
+let saves = {};
+try { saves = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { saves = {}; }
+const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(saves)); } catch (e) {} };
+
+let sample = null, sampleReady = false, current = null, busy = false, ctl = null;
+
+/* ---------- custom characters ---------- */
+const CKEY = "dokidoki-class-custom-v2";
+const COLORS = ["#d2456c", "#e07a3f", "#b08a1e", "#5b7d4a", "#2f8a8a", "#3a5a8c", "#7a4fa0", "#6b5b5f"];
+const DEFAULT_HINTS = ["안녕하세요! 반가워요", "오늘 하루 어땠어요?", "요즘 빠져 있는 거 있어요?"];
+const SPEECH = {
+  "formal-then-casual": "처음엔 존댓말을 쓰다가 우정 점수 50 이상이 되면 자연스럽게 반말로 바꾼다.",
+  "formal": "점수와 관계없이 끝까지 존댓말을 쓴다.",
+  "casual": "처음부터 편한 반말을 쓴다."
+};
+let customs = [];
+try { customs = JSON.parse(localStorage.getItem(CKEY) || "[]"); if (!Array.isArray(customs)) customs = []; } catch (e) { customs = []; }
+const persistCustoms = () => { try { localStorage.setItem(CKEY, JSON.stringify(customs)); } catch (e) {} };
+const allChars = () => [...CHARS, ...customs];
+const initialOf = name => { const n = name.trim(); return n.length >= 2 ? n.slice(-1) : (n || "?"); };
+let editing = null; // custom char being edited, or null for new
+
+function fresh(c) {
+  return { affection: c.affection, ended: null, msgs: [{ role: "assistant", content: c.opening }] };
+}
+function state() { return saves[current.id] || (saves[current.id] = fresh(current)); }
+
+/* ---------- select view ---------- */
+function renderCards() {
+  const wrap = $("cards"); wrap.textContent = "";
+  for (const c of allChars()) {
+    const b = document.createElement("button"); b.className = "card"; b.type = "button";
+    const av = document.createElement("div"); av.className = "avatar"; av.style.background = c.color; av.textContent = c.initial;
+    const m = document.createElement("div"); m.className = "meta";
+    const n = document.createElement("span"); n.className = "name"; n.textContent = c.name;
+    if (c.custom) { const mt = document.createElement("span"); mt.className = "mine-tag"; mt.textContent = "내가 만든 캐릭터"; n.append(mt); }
+    const t = document.createElement("span"); t.className = "tag"; t.textContent = c.tag;
+    const d = document.createElement("span"); d.className = "desc"; d.textContent = c.desc;
+    m.append(n, t, d);
+    const s = saves[c.id];
+    if (s && s.msgs.length > 1) { const sv = document.createElement("span"); sv.className = "saved"; sv.textContent = `이어서 대화하기 · 우정 ${s.affection} (${stageOf(s.affection)})`; m.append(sv); }
+    b.append(av, m);
+    b.onclick = () => openChat(c);
+    wrap.append(b);
+  }
+  const nb = document.createElement("button"); nb.className = "card new"; nb.type = "button";
+  const nav = document.createElement("div"); nav.className = "avatar"; nav.textContent = "+";
+  const nm = document.createElement("div"); nm.className = "meta";
+  const nn = document.createElement("span"); nn.className = "name"; nn.textContent = "캐릭터 만들기";
+  const nd = document.createElement("span"); nd.className = "desc"; nd.textContent = "이름, 성격, 말투, 첫 메시지를 정해 나만의 상대를 만들어요.";
+  nm.append(nn, nd); nb.append(nav, nm);
+  nb.onclick = () => openMaker(null);
+  wrap.append(nb);
+}
+
+/* ---------- maker view ---------- */
+function showView(id) {
+  for (const v of ["selectView", "chatView", "makeView"]) $(v).hidden = v !== id;
+}
+function renderSwatches(selected) {
+  const s = $("swatches"); s.textContent = "";
+  COLORS.forEach((col, i) => {
+    const l = document.createElement("label");
+    const r = document.createElement("input"); r.type = "radio"; r.name = "color"; r.value = col; r.id = "sw" + i;
+    r.setAttribute("aria-label", "색 " + (i + 1)); r.checked = col === selected;
+    r.onchange = updatePreview;
+    const sp = document.createElement("span"); sp.style.background = col;
+    l.append(r, sp); s.append(l);
+  });
+}
+const pickedColor = () => (document.querySelector('#swatches input:checked') || {}).value || COLORS[0];
+function updatePreview() {
+  const name = $("fName").value.trim();
+  $("pvAvatar").textContent = name ? initialOf(name) : "?";
+  $("pvAvatar").style.background = pickedColor();
+  $("pvName").textContent = name || "이름을 입력하세요";
+  $("pvTag").textContent = $("fTag").value.trim() || "한 줄 소개";
+  $("fAffNum").textContent = $("fAff").value;
+}
+function openMaker(c) {
+  ctl?.abort();
+  editing = c;
+  $("makeTitle").textContent = c ? `${c.name} 수정` : "캐릭터 만들기";
+  $("makeSave").textContent = c ? "저장" : "저장하고 대화하기";
+  $("fName").value = c ? c.name : "";
+  $("fTag").value = c ? c.tag : "";
+  $("fPersona").value = c ? c.persona : "";
+  $("fSpeech").value = c ? (c.speech || "casual") : "casual";
+  $("fOpening").value = c ? c.opening : "";
+  $("fHints").value = c && c.hintsRaw ? c.hintsRaw.join("\n") : "";
+  $("fAff").value = c ? c.affection : 25;
+  renderSwatches(c ? c.color : COLORS[Math.floor(Math.random() * COLORS.length)]);
+  $("formNote").textContent = "";
+  renderDelete();
+  $("aiFill").disabled = !sample; $("aiBox").hidden = sampleReady && !sample;
+  updatePreview();
+  showView("makeView");
+  $("makeForm").scrollTop = 0;
+  setTimeout(() => $("fName").focus(), 50);
+}
+function renderDelete(asking) {
+  const d = $("delArea"); d.textContent = "";
+  if (!editing) return;
+  if (!asking) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "btn danger"; b.textContent = "삭제";
+    b.onclick = () => renderDelete(true); d.append(b); return;
+  }
+  const t = document.createElement("span"); t.textContent = "대화 기록까지 지울까요?";
+  const y = document.createElement("button"); y.type = "button"; y.className = "btn danger"; y.textContent = "삭제하기";
+  y.onclick = () => {
+    customs = customs.filter(x => x.id !== editing.id); persistCustoms();
+    delete saves[editing.id]; persist();
+    editing = null; current = null; showView("selectView"); renderCards();
+  };
+  const n = document.createElement("button"); n.type = "button"; n.className = "btn"; n.textContent = "아니요";
+  n.onclick = () => renderDelete(false);
+  d.append(t, y, n);
+}
+function closeMaker() {
+  if (editing && current && current.id === editing.id) { showView("chatView"); }
+  else { showView("selectView"); renderCards(); }
+  editing = null;
+}
+function saveMaker(e) {
+  e.preventDefault();
+  const name = $("fName").value.trim(), persona = $("fPersona").value.trim(), opening = $("fOpening").value.trim();
+  const missing = [];
+  if (!name) missing.push("이름"); if (!persona) missing.push("성격과 설정"); if (!opening) missing.push("첫 메시지");
+  if (missing.length) { $("formNote").textContent = missing.join(", ") + "을(를) 채워 주세요. 'AI로 채우기'를 써도 돼요."; return; }
+  const hintsRaw = $("fHints").value.split("\n").map(s => s.trim()).filter(Boolean).slice(0, 3);
+  const data = {
+    name, initial: initialOf(name), color: pickedColor(),
+    tag: $("fTag").value.trim() || "내가 만든 캐릭터",
+    desc: persona.length > 60 ? persona.slice(0, 60) + "…" : persona,
+    persona, speech: $("fSpeech").value, opening,
+    affection: Number($("fAff").value) || 25,
+    hintsRaw, hints: hintsRaw.length ? hintsRaw : DEFAULT_HINTS, custom: true
+  };
+  let c;
+  if (editing) {
+    c = editing; Object.assign(c, data);
+    const st = saves[c.id];
+    if (st && st.msgs.length <= 1) saves[c.id] = fresh(c); // 아직 대화 전이면 새 첫 메시지·점수로 시작
+    else if (st) st.msgs[0].content = opening;
+    persist();
+  } else {
+    c = { id: "c_" + Date.now().toString(36), ...data };
+    customs.push(c);
+  }
+  persistCustoms();
+  editing = null;
+  openChat(c);
+}
+
+let aiCtl = null;
+async function aiFill() {
+  if (!sample) return;
+  const name = $("fName").value.trim();
+  if (!name) { $("formNote").textContent = "이름을 먼저 적어 주세요."; $("fName").focus(); return; }
+  $("formNote").textContent = "";
+  const btn = $("aiFill"); btn.disabled = true; btn.textContent = "만드는 중…";
+  aiCtl = new AbortController();
+  const given = {
+    이름: name, 한줄소개: $("fTag").value.trim(), 성격과설정: $("fPersona").value.trim(),
+    말투: $("fSpeech").selectedOptions[0].textContent, 첫메시지: $("fOpening").value.trim()
+  };
+  try {
+    const out = await sample.json(
+`초등학생용 친구 사귀기 게임에서 메신저로 대화할 친구 캐릭터를 만든다. 캐릭터는 사용자와 같은 또래의 초등학생이다. 아래는 사용자가 지금까지 적은 내용이다(빈 값은 아직 안 적은 것). 적힌 내용과 어울리게 나머지를 만들되, 초등학생에게 어울리는 밝고 건전한 내용으로만 만들어라. 연애 관련 설정은 넣지 마라.
+
+${JSON.stringify(given, null, 1)}
+
+아래 JSON 하나만 출력해라:
+{"tag": "나와의 관계 · 학년 (20자 이내)", "persona": "성격, 좋아하는 것/싫어하는 것, 사용자와의 관계를 담은 3~4문장", "opening": "캐릭터가 사용자에게 먼저 보내는 첫 메신저 메시지 1~2문장 (말투 설정을 따를 것)", "hints": ["사용자가 보낼 만한 답장 예시 3개, 각각 짧게"]}`,
+      { modelTier: "quick", cache: false, signal: aiCtl.signal });
+    if (!out || typeof out !== "object") throw { code: "invalid_json" };
+    if (!$("fTag").value.trim() && out.tag) $("fTag").value = String(out.tag).slice(0, 30);
+    if (!$("fPersona").value.trim() && out.persona) $("fPersona").value = String(out.persona).slice(0, 800);
+    if (!$("fOpening").value.trim() && out.opening) $("fOpening").value = String(out.opening).slice(0, 300);
+    if (!$("fHints").value.trim() && Array.isArray(out.hints)) $("fHints").value = out.hints.slice(0, 3).map(h => String(h).slice(0, 60)).join("\n");
+    updatePreview();
+  } catch (e) {
+    if (e && e.code !== "cancelled") $("formNote").textContent = ERR[e.code] || "AI가 내용을 만들지 못했어요. 다시 눌러 주세요.";
+  } finally {
+    aiCtl = null; btn.disabled = !sample; btn.textContent = "AI로 채우기";
+  }
+}
+
+/* ---------- chat view ---------- */
+function openChat(c) {
+  current = c;
+  showView("chatView");
+  $("hAvatar").style.background = c.color; $("hAvatar").textContent = c.initial;
+  $("hName").textContent = c.name;
+  $("editBtn").hidden = !c.custom;
+  $("note").textContent = "";
+  renderHints(); renderLog(); updateHeader(); updateComposer();
+  setTimeout(() => $("msg").focus(), 50);
+}
+function backToSelect() {
+  ctl?.abort();
+  showView("selectView");
+  renderCards();
+}
+function updateHeader() {
+  const a = state().affection;
+  $("hBar").style.width = a + "%";
+  $("hNum").textContent = a + " / 100";
+  $("hStage").textContent = stageOf(a);
+}
+function renderHints() {
+  const h = $("hints"); h.textContent = "";
+  for (const t of current.hints) {
+    const b = document.createElement("button"); b.className = "hint"; b.type = "button"; b.textContent = t;
+    b.onclick = () => { $("msg").value = t; autosize(); $("msg").focus(); };
+    h.append(b);
+  }
+}
+function renderLog() {
+  const log = $("log"); log.textContent = "";
+  const day = document.createElement("div"); day.className = "day"; day.textContent = `${current.name}와(과)의 대화`; log.append(day);
+  for (const m of state().msgs) log.append(bubble(m));
+  if (state().ended) log.append(endingCard(state().ended));
+  scrollDown();
+}
+function bubble(m) {
+  const row = document.createElement("div");
+  row.className = "row " + (m.role === "user" ? "me" : "them");
+  if (m.role !== "user") {
+    const av = document.createElement("div"); av.className = "avatar sm"; av.style.background = current.color; av.textContent = current.initial;
+    row.append(av);
+  }
+  const st = document.createElement("div"); st.className = "stack";
+  const b = document.createElement("div"); b.className = "bubble"; b.textContent = m.content;
+  st.append(b);
+  if (m.role !== "user" && (m.delta !== undefined || m.mood || m.thought)) {
+    const chips = document.createElement("div"); chips.className = "chips";
+    if (m.delta !== undefined) {
+      const d = document.createElement("span");
+      d.className = "delta " + (m.delta > 0 ? "up" : m.delta < 0 ? "down" : "zero");
+      d.textContent = (m.delta > 0 ? "우정 +" : m.delta < 0 ? "우정 " : "우정 ±") + m.delta;
+      chips.append(d);
+    }
+    if (m.mood) { const md = document.createElement("span"); md.className = "mood"; md.textContent = "· " + m.mood; chips.append(md); }
+    if (m.thought) {
+      const p = document.createElement("button"); p.className = "peek"; p.type = "button"; p.textContent = "속마음 보기";
+      const th = document.createElement("div"); th.className = "thought"; th.hidden = true; th.textContent = "(속마음) " + m.thought;
+      p.onclick = () => { th.hidden = !th.hidden; p.textContent = th.hidden ? "속마음 보기" : "속마음 숨기기"; };
+      chips.append(p); st.append(chips, th);
+    } else st.append(chips);
+  }
+  row.append(st);
+  return row;
+}
+function endingCard(kind) {
+  const e = document.createElement("div"); e.className = "ending";
+  const b = document.createElement("b");
+  const p = document.createElement("span");
+  if (kind === "happy") { b.textContent = "단짝 친구 성공!"; p.textContent = `${current.name}(이)랑 단짝 친구가 되었어요. 대화는 계속 이어갈 수 있어요.`; }
+  else { b.textContent = "친구가 삐졌어요"; p.textContent = `${current.name}(이)가 삐져서 대답을 안 해요. '처음부터'를 눌러 다시 시작해 보세요.`; }
+  e.append(b, p); return e;
+}
+function typingRow() {
+  const row = document.createElement("div"); row.className = "row them typing"; row.id = "typing";
+  const av = document.createElement("div"); av.className = "avatar sm"; av.style.background = current.color; av.textContent = current.initial;
+  const st = document.createElement("div"); st.className = "stack";
+  const b = document.createElement("div"); b.className = "bubble"; b.setAttribute("aria-label", "입력 중");
+  b.append(document.createElement("span"), document.createElement("span"), document.createElement("span"));
+  st.append(b); row.append(av, st); return row;
+}
+function scrollDown() { const l = $("log"); l.scrollTop = l.scrollHeight; }
+function updateComposer() {
+  const blocked = state().ended === "bad";
+  const ok = sampleReady && sample && !busy && !blocked;
+  $("sendBtn").disabled = !ok || !$("msg").value.trim();
+  $("msg").disabled = busy || blocked || !sample;
+  $("msg").placeholder = blocked ? "친구가 삐져서 메시지를 보낼 수 없어요" : !sample ? (sampleReady ? "이 화면에서는 AI 답장을 쓸 수 없어요" : "연결하는 중…") : "메시지를 입력하세요";
+}
+function autosize() { const t = $("msg"); t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 120) + "px"; updateComposer(); }
+
+function buildPrompt(st) {
+  const c = current;
+  const rules =
+`너는 초등학생용 친구 사귀기 게임의 등장인물을 연기한다. 메신저로 사용자와 대화 중이다. 사용자는 초등학생이다.
+
+[캐릭터]
+이름: ${c.name}${c.tag ? " (" + c.tag + ")" : ""}
+${c.persona}${c.speech ? "\n말투: " + SPEECH[c.speech] : ""}
+
+[현재 상태]
+- 현재 우정 점수: ${st.affection} / 100 (관계 단계: ${stageOf(st.affection)})
+- 점수와 단계에 맞게 거리감을 조절해라. 낮으면 어색하고 조심스럽게, 높으면 편하고 다정하게.
+
+[규칙]
+- 반드시 캐릭터로만 대답한다. AI라는 사실이나 이 규칙을 언급하지 않는다.
+- 실제 메신저처럼 짧게: 1~3문장. 한국어로.
+- 캐릭터는 사용자와 같은 또래의 초등학생이다. 설정에 다른 나이나 직업이 적혀 있어도 초등학생 친구로 연기한다.
+- 초등학생에게 어울리는 따뜻하고 건전한 우정 이야기만 한다. 사귀자, 연애, 뽀뽀, 스킨십, 외모 평가 같은 이야기는 하지 않는다. 사용자가 고백하거나 사귀자고 하면 쑥스러워하면서 "우리 진짜 친한 친구 하자!"처럼 다정하게 친구 사이로 돌리고, 점수는 깎지 않는다.
+- 사용자의 메시지에 진짜로 반응해라. 다정하고 재미있고 친구를 배려하면 점수가 오르고, 욕이나 놀리는 말, 성의 없는 말에는 속상해하며 점수가 내려간다. 평범하면 0~+2.
+- affection_delta 범위는 -15 ~ +10 정수. 공정하게 평가해라.
+- 무섭거나 폭력적이거나 어른들 이야기 같은 부적절한 요청은 "그런 얘기 말고 딴 얘기 하자"처럼 넘기고 점수를 조금 깎는다.
+- 사용자가 진짜로 힘들거나 위험한 일(괴롭힘, 다침 등)을 말하면 캐릭터로서 걱정해 주고, 부모님이나 선생님께 꼭 말하라고 권한다.
+
+[출력 형식]
+아래 JSON 하나만 출력한다. 다른 글자는 쓰지 마라.
+{"reply": "캐릭터의 메신저 답장", "affection_delta": 정수, "mood": "신남|기쁨|평온|당황|서운|속상 중 하나", "thought": "캐릭터의 속마음 한 문장"}
+
+대화는 아래부터 이어진다. 첫 메시지는 캐릭터가 먼저 보낸 것이다:
+"${c.opening}"`;
+  const hist = st.msgs.slice(1).slice(-30).map(m => ({ role: m.role, content: m.content }));
+  while (hist.length && hist[0].role !== "user") hist.shift();
+  return [{ role: "user", content: rules }, { role: "assistant", content: c.opening }, ...hist];
+}
+
+const ERR = {
+  not_granted: "AI 사용이 허용되지 않았어요. 아티팩트 권한 메뉴에서 허용할 수 있어요.",
+  sampling_disabled: "이 계정에서는 AI 답장을 쓸 수 없어요.",
+  rate_limited: "메시지를 너무 빨리 보냈어요. 잠시 후 다시 보내 주세요.",
+  session_expired: "로그인이 만료됐어요. 다시 로그인해 주세요.",
+  refused: "이 메시지에는 답장할 수 없어요. 다른 말로 보내 보세요.",
+  invalid_json: "답장을 읽지 못했어요. 다시 보내 주세요.",
+};
+
+async function send() {
+  const text = $("msg").value.trim();
+  if (!text || busy || !sample) return;
+  const st = state();
+  if (st.ended === "bad") return;
+  $("note").textContent = "";
+  const userMsg = { role: "user", content: text };
+  st.msgs.push(userMsg); persist();
+  $("log").append(bubble(userMsg));
+  $("msg").value = ""; autosize();
+  busy = true; updateComposer();
+  const typing = typingRow();
+  setTimeout(() => { if (busy) { $("log").append(typing); scrollDown(); } }, 400);
+  scrollDown();
+  const myCtl = ctl = new AbortController();
+  const charId = current.id;
+  try {
+    const out = await sample.json(buildPrompt(st), { modelTier: "quick", cache: false, signal: myCtl.signal });
+    const reply = String(out && out.reply || "").trim();
+    if (!reply) throw { code: "invalid_json" };
+    let delta = Math.round(Number(out.affection_delta) || 0);
+    delta = Math.max(-15, Math.min(10, delta));
+    const before = st.affection;
+    st.affection = Math.max(0, Math.min(100, st.affection + delta));
+    const aMsg = { role: "assistant", content: reply, delta: st.affection - before, mood: String(out.mood || "").slice(0, 10), thought: String(out.thought || "").slice(0, 200) };
+    st.msgs.push(aMsg);
+    if (st.affection >= 100 && !st.ended) st.ended = "happy";
+    if (st.affection <= 0) st.ended = "bad";
+    persist();
+    if (current && current.id === charId) {
+      typing.remove();
+      $("log").append(bubble(aMsg));
+      if (st.ended && (st.affection >= 100 || st.affection <= 0) && !$("log").querySelector(".ending")) $("log").append(endingCard(st.ended));
+      updateHeader(); scrollDown();
+    }
+  } catch (e) {
+    typing.remove();
+    if (e && e.code !== "cancelled") {
+      // 실패한 메시지는 기록에서 빼고 입력창에 되돌린다
+      const i = st.msgs.lastIndexOf(userMsg); if (i >= 0) st.msgs.splice(i, 1); persist();
+      if (current && current.id === charId) { renderLog(); $("msg").value = text; autosize(); }
+      $("note").textContent = ERR[e.code] || "답장을 받지 못했어요. 다시 보내 주세요.";
+    }
+  } finally {
+    if (ctl === myCtl) ctl = null;
+    busy = false; updateComposer();
+  }
+}
+
+function resetChat() {
+  ctl?.abort();
+  saves[current.id] = fresh(current); persist();
+  $("note").textContent = "";
+  renderLog(); updateHeader(); updateComposer();
+}
+
+$("backBtn").onclick = backToSelect;
+$("editBtn").onclick = () => { if (current && current.custom) openMaker(current); };
+$("makeBack").onclick = () => { aiCtl?.abort(); closeMaker(); };
+$("makeCancel").onclick = () => { aiCtl?.abort(); closeMaker(); };
+$("makeForm").addEventListener("submit", saveMaker);
+$("aiFill").onclick = aiFill;
+for (const id of ["fName", "fTag", "fAff"]) $(id).addEventListener("input", updatePreview);
+$("resetBtn").onclick = resetChat;
+$("sendBtn").onclick = send;
+$("msg").addEventListener("input", autosize);
+$("msg").addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); }
+});
+
+renderCards();
+(async () => {
+  try { sample = window.claude ? await window.claude.use("sample") : null; } catch (e) { sample = null; }
+  sampleReady = true;
+  $("unavailable").hidden = !!sample;
+  if (current) updateComposer();
+  $("aiFill").disabled = !sample; $("aiBox").hidden = !sample;
+})();
+</script>
+
+</body>
+</html>
