@@ -113,6 +113,16 @@ textarea { flex: 1; min-width: 0; resize: none; font: inherit; color: var(--ink)
 .note { font-size: .78rem; color: var(--bad); min-height: 0; }
 .note:empty { display: none; }
 
+/* Difficulty */
+.band { margin: 8px 0 0; display: flex; align-items: baseline; gap: 8px; font-family: var(--display); font-weight: 400; font-size: 1.2rem; }
+.band span { font-family: var(--body); font-size: .78rem; color: var(--muted); }
+.band:first-child { margin-top: 0; }
+.band-0 { color: var(--good); } .band-1 { color: var(--mine); } .band-2 { color: #c58a12; } .band-3 { color: var(--bad); } .band-4 { color: var(--ink); }
+.lvl { display: flex; align-items: center; gap: 8px; font-size: .75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.meter { display: inline-flex; gap: 2px; }
+.meter i { width: 7px; height: 9px; border-radius: 2px; background: var(--line); }
+.meter i.on { background: var(--rose); }
+
 /* Mode switch */
 .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px; background: var(--bg); border: 1px solid var(--line); border-radius: 14px; }
 .modebtn { border: 0; background: none; padding: 10px 8px; border-radius: 10px; font-family: var(--display); font-size: 1.02rem; color: var(--muted); }
@@ -274,6 +284,16 @@ textarea { flex: 1; min-width: 0; resize: none; font: inherit; color: var(--ink)
         <label for="fHints">추천 답장</label>
         <textarea id="fHints" maxlength="200" placeholder="한 줄에 하나씩, 최대 3개"></textarea>
         <small>입력창 위에 나오는 예시 문장이에요. 비워 두면 기본 문장을 써요.</small>
+      </div>
+      <div class="field">
+        <label for="fLevel">난이도</label>
+        <select id="fLevel">
+          <option value="1">1 · 엄청 쉬움</option><option value="2">2</option><option value="3">3 · 쉬움</option>
+          <option value="4">4</option><option value="5" selected>5 · 보통</option><option value="6">6</option>
+          <option value="7">7 · 어려움</option><option value="8">8</option><option value="9">9 · 매우 어려움</option>
+          <option value="10">10 · 최종 보스</option>
+        </select>
+        <small>난이도가 높을수록 점수가 잘 안 오르고 쉽게 깎여요.</small>
       </div>
       <div class="field">
         <span class="lbl" id="affLbl">처음 우정 점수</span>
@@ -441,8 +461,26 @@ const CHARS = [
     speech: "casual", affection: 15,
     opening: "야 너 2단 뛰기 몇 개 함? 나 오늘 87개 찍음 ㅋ 너는 못 넘을 듯",
     hints: ["난 90개인데? ㅋ", "그래 너 짱 먹어라", "내일 체육 시간에 붙자"]
+  },
+  {
+    id: "eunjae", name: "도은재", initial: "재", color: "#1f2a44", tag: "전교 1등 얼음 끝판왕 · 6학년",
+    desc: "전교 1등에 운동도 잘하는데 세상 모든 사람에게 관심이 없다. 대답 자체를 잘 안 한다. 최종 보스.",
+    persona: "도은재, 초등학교 6학년. 옆 반. 전교 1등이고 운동도 잘해서 다들 아는 애인데, 다른 사람한테 관심이 하나도 없다. 대답은 '?', '왜', 'ㄴㄴ', '바쁨', '그래서'가 거의 전부다. 같은 질문을 두 번 하면 읽씹한다. 칭찬, 아부, 친한 척, 장난, 자랑에는 전혀 반응하지 않고 오히려 귀찮아한다. 유일한 약점은 체스와 우주 다큐멘터리로, 이 얘기를 제대로 알고 하는 사람에게만 아주 가끔 문장으로 대답한다. 점수가 80을 넘어도 겨우 'ㅋ' 하나 웃는 수준이다.",
+    speech: "casual", affection: 3,
+    opening: "?",
+    hints: ["너 체스 둔다며", "?", "그냥 심심해서 ㅋ"]
   }
 ];
+
+const LEVELS = {
+  yena: 1, hayoon: 2, rin: 3, mingyu: 3, dohyun: 4, siwoo: 4, taeo: 4,
+  chaerin: 5, haram: 5, jiho: 5, junseo: 6, jian: 6, seoa: 7, doyoon: 7, soyul: 7,
+  daeun: 8, geonwoo: 8, woojin: 9, eunjae: 10
+};
+for (const c of CHARS) { c.level = LEVELS[c.id] || 5; c.desc = c.desc.replace(/\s*난이도 ★+$/, ""); }
+const BANDS = [[1, 3, "쉬움"], [4, 5, "보통"], [6, 7, "어려움"], [8, 9, "매우 어려움"], [10, 10, "최종 보스"]];
+const levelOf = c => Math.max(1, Math.min(10, Math.round(Number(c.level) || 5)));
+const maxGain = lv => lv >= 10 ? 3 : lv >= 8 ? 5 : lv >= 6 ? 7 : 10;
 
 const STAGES = [
   [0, "삐짐"], [1, "어색한 사이"], [20, "아는 사이"], [40, "친구"], [60, "친한 친구"], [80, "베프 직전"], [100, "단짝 친구"]
@@ -493,7 +531,17 @@ function state() { const k = sk(current.id); return saves[k] || (saves[k] = fres
 /* ---------- select view ---------- */
 function renderCards() {
   const wrap = $("cards"); wrap.textContent = "";
-  for (const c of allChars()) {
+  const sorted = allChars().slice().sort((a, b) => levelOf(a) - levelOf(b));
+  let band = null;
+  for (const c of sorted) {
+    const lv = levelOf(c);
+    const bd = BANDS.find(x => lv >= x[0] && lv <= x[1]);
+    if (bd !== band) {
+      band = bd;
+      const h = document.createElement("h2"); h.className = "band band-" + BANDS.indexOf(bd);
+      h.textContent = bd[2]; const r = document.createElement("span"); r.textContent = bd[0] === bd[1] ? `난이도 ${bd[0]}` : `난이도 ${bd[0]}–${bd[1]}`;
+      h.append(r); wrap.append(h);
+    }
     const b = document.createElement("button"); b.className = "card"; b.type = "button";
     const av = document.createElement("div"); av.className = "avatar"; av.style.background = c.color; av.textContent = c.initial;
     const m = document.createElement("div"); m.className = "meta";
@@ -501,7 +549,12 @@ function renderCards() {
     if (c.custom) { const mt = document.createElement("span"); mt.className = "mine-tag"; mt.textContent = "내가 만든 캐릭터"; n.append(mt); }
     const t = document.createElement("span"); t.className = "tag"; t.textContent = c.tag;
     const d = document.createElement("span"); d.className = "desc"; d.textContent = c.desc;
-    m.append(n, t, d);
+    const lvl = document.createElement("span"); lvl.className = "lvl";
+    const meter = document.createElement("span"); meter.className = "meter"; meter.setAttribute("aria-hidden", "true");
+    for (let i = 1; i <= 10; i++) { const k = document.createElement("i"); if (i <= lv) k.className = "on"; meter.append(k); }
+    const lt = document.createElement("span"); lt.textContent = `난이도 ${lv}/10`;
+    lvl.append(meter, lt);
+    m.append(n, t, d, lvl);
     const s = saves[sk(c.id)];
     if (s && s.msgs.length > 1) { const sv = document.createElement("span"); sv.className = "saved"; sv.textContent = `이어서 대화하기 · 우정 ${s.affection} (${stageOf(s.affection)})`; m.append(sv); }
     b.append(av, m);
@@ -606,6 +659,7 @@ function openMaker(c) {
   $("fOpening").value = c ? c.opening : "";
   $("fHints").value = c && c.hintsRaw ? c.hintsRaw.join("\n") : "";
   $("fAff").value = c ? c.affection : 25;
+  $("fLevel").value = String(c ? levelOf(c) : 5);
   renderSwatches(c ? c.color : COLORS[Math.floor(Math.random() * COLORS.length)]);
   $("formNote").textContent = "";
   renderDelete();
@@ -651,6 +705,7 @@ function saveMaker(e) {
     desc: persona.length > 60 ? persona.slice(0, 60) + "…" : persona,
     persona, speech: $("fSpeech").value, opening,
     affection: Number($("fAff").value) || 25,
+    level: Number($("fLevel").value) || 5,
     hintsRaw, hints: hintsRaw.length ? hintsRaw : DEFAULT_HINTS, custom: true
   };
   let c;
@@ -816,6 +871,9 @@ function buildPrompt(st) {
 이름: ${c.name}${c.tag ? " (" + c.tag + ")" : ""}
 ${c.persona}${c.speech ? "\n말투: " + SPEECH[c.speech] : ""}
 
+[난이도]
+- 이 캐릭터의 난이도는 ${levelOf(c)}/10 이다. 난이도가 높을수록 마음을 잘 안 열고, 점수가 잘 안 오르고, 잘 깎인다.${levelOf(c) >= 8 ? " 웬만한 말에는 시큰둥하게 0이나 마이너스를 줘라. 정말 이 캐릭터 취향을 정확히 저격했을 때만 플러스를 준다." : ""}
+
 [현재 상태]
 - 현재 우정 점수: ${st.affection} / 100 (관계 단계: ${stageOf(st.affection)})
 - 점수와 단계에 맞게 거리감을 조절해라. 낮으면 어색하고 조심스럽게, 높으면 편하고 다정하게.
@@ -876,7 +934,8 @@ async function send() {
     const reply = String(out && out.reply || "").trim();
     if (!reply) throw { code: "invalid_json" };
     let delta = Math.round(Number(out.affection_delta) || 0);
-    delta = Math.max(-15, Math.min(10, delta));
+    delta = Math.max(-15, Math.min(mode === "sulk" ? 10 : maxGain(levelOf(current)), delta));
+    if (mode === "sulk" && delta < 0) delta = Math.max(delta, -maxGain(levelOf(current)) - 5);
     const before = st.affection;
     st.affection = Math.max(0, Math.min(100, st.affection + delta));
     const aMsg = { role: "assistant", content: reply, delta: st.affection - before, foul: mode === "sulk" && out.foul === true, mood: String(out.mood || "").slice(0, 10), thought: String(out.thought || "").slice(0, 200) };
