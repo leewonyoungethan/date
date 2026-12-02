@@ -120,6 +120,20 @@ textarea { flex: 1; min-width: 0; resize: none; font: inherit; color: var(--ink)
 .modehelp { margin: -6px 0 0; font-size: .85rem; color: var(--muted); line-height: 1.55; }
 .foul { font-weight: 700; color: var(--bad); }
 
+/* Slang dictionary */
+.slangopen { display: flex; justify-content: space-between; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--bg); border-radius: 14px; padding: 12px 14px; text-align: left; }
+.slangopen b { font-family: var(--display); font-weight: 400; font-size: 1.1rem; color: var(--rose); }
+.slangopen span { font-size: .82rem; color: var(--muted); }
+.slangopen:hover { border-color: var(--rose); }
+.slangadd { display: flex; flex-direction: column; gap: 12px; padding: 14px; border: 1px dashed var(--rose); border-radius: 14px; }
+.slanglist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.slanglist li { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: start; padding: 10px 2px; border-bottom: 1px solid var(--line); }
+.slanglist .w { font-weight: 700; }
+.slanglist .m { color: var(--muted); font-size: .88rem; grid-column: 1; }
+.slanglist .e { color: var(--muted); font-size: .8rem; font-style: italic; grid-column: 1; }
+.slanglist button { grid-row: 1 / span 3; grid-column: 2; border: 1px solid var(--line); background: none; border-radius: 999px; padding: 4px 10px; font-size: .78rem; color: var(--muted); }
+.slanglist button:hover { color: var(--bad); border-color: var(--bad); }
+
 /* Character maker */
 .card.new { grid-template-columns: 56px 1fr; border-style: dashed; background: var(--bg); }
 .card.new .avatar { background: var(--rose-soft); color: var(--rose); font-size: 1.8rem; }
@@ -170,6 +184,7 @@ textarea { flex: 1; min-width: 0; resize: none; font: inherit; color: var(--ink)
     </div>
     <p class="modehelp" id="modeHelp"></p>
     <div class="cards" id="cards"></div>
+    <button type="button" class="slangopen" id="slangOpen"><b>유행어 사전</b><span id="slangCount"></span></button>
     <p class="lead" id="unavailable" hidden>이 화면에서는 AI 답장을 쓸 수 없어요. claude.ai에 로그인한 상태로 이 페이지를 열어 주세요.</p>
   </section>
 
@@ -192,6 +207,24 @@ textarea { flex: 1; min-width: 0; resize: none; font: inherit; color: var(--ink)
         <button class="send" id="sendBtn">보내기</button>
       </div>
       <div class="note" id="note"></div>
+    </div>
+  </section>
+
+  <section id="slangView" hidden style="display:flex;flex-direction:column;flex:1;min-height:0">
+    <header class="head">
+      <button class="back" id="slangBack" aria-label="상대 선택으로 돌아가기">‹</button>
+      <span class="headtitle">유행어 사전</span>
+    </header>
+    <div class="form">
+      <p class="lead" style="margin:0">여기 있는 말을 친구들이 알아듣고, 성격에 맞게 가끔 써요. 요즘 우리 반에서 쓰는 말을 직접 가르쳐 주세요!</p>
+      <form class="slangadd" id="slangForm" novalidate>
+        <div class="field"><label for="sWord">유행어</label><input type="text" id="sWord" maxlength="20" placeholder="예: 럭키비키" autocomplete="off"></div>
+        <div class="field"><label for="sMean">뜻</label><input type="text" id="sMean" maxlength="60" placeholder="예: 안 좋은 일도 좋게 생각하기" autocomplete="off"></div>
+        <div class="field"><label for="sEx">예문 (안 적어도 돼요)</label><input type="text" id="sEx" maxlength="60" placeholder="예: 비 와서 체육 취소? 오히려 쉬니까 럭키비키잖아" autocomplete="off"></div>
+        <div class="formnote" id="slangNote"></div>
+        <div class="actions"><button type="button" class="btn" id="slangReset">처음 목록으로</button><button type="submit" class="btn primary">추가하기</button></div>
+      </form>
+      <ul class="slanglist" id="slangList"></ul>
     </div>
   </section>
 
@@ -422,8 +455,60 @@ function renderCards() {
 }
 
 /* ---------- maker view ---------- */
+/* ---------- slang dictionary ---------- */
+const SLANG_KEY = "dokidoki-slang-v1";
+const DEFAULT_SLANG = [
+  { w: "킹받다", m: "엄청 열받는다 (장난스럽게)", e: "아 숙제 또 있다고? 킹받네" },
+  { w: "럭키비키", m: "안 좋은 일도 좋게 생각하기", e: "비 와서 체육 취소? 오히려 쉬니까 럭키비키잖아" },
+  { w: "중꺾마", m: "중요한 건 꺾이지 않는 마음", e: "시험 망해도 중꺾마다" },
+  { w: "폼 미쳤다", m: "실력이나 상태가 엄청 좋다", e: "오늘 너 피구 폼 미쳤다" },
+  { w: "레전드", m: "엄청 대단하거나 웃긴 일", e: "아까 선생님 표정 레전드였음" },
+  { w: "뇌절", m: "같은 장난을 너무 반복해서 지겨워짐", e: "그 얘기 세 번째야, 뇌절 그만" },
+  { w: "갓생", m: "부지런하고 알차게 사는 것", e: "방학 때 갓생 살 거야" },
+  { w: "억텐", m: "억지로 끌어올린 텐션", e: "너 지금 억텐이지?" },
+  { w: "현타", m: "갑자기 현실을 깨닫고 허무해짐", e: "숙제 쌓인 거 보니까 현타 옴" },
+  { w: "어쩔티비", m: "'어쩌라고'를 장난스럽게 하는 말", e: "어쩔티비 ㅋㅋ" },
+  { w: "알잘딱깔센", m: "알아서 잘 딱 깔끔하고 센스 있게", e: "모둠 발표 알잘딱깔센으로 하자" },
+  { w: "ㄹㅇ", m: "진짜, 리얼", e: "ㄹㅇ 맛있음" },
+  { w: "ㅇㅈ", m: "인정", e: "ㅇㅈ 그건 네가 맞음" }
+];
+let slang = DEFAULT_SLANG.slice();
+try { const v = JSON.parse(localStorage.getItem(SLANG_KEY) || "null"); if (Array.isArray(v)) slang = v; } catch (e) {}
+const persistSlang = () => { try { localStorage.setItem(SLANG_KEY, JSON.stringify(slang)); } catch (e) {} };
+function renderSlang() {
+  $("slangCount").textContent = `${slang.length}개 · 친구들이 쓰는 요즘 말 가르치기`;
+  const ul = $("slangList"); ul.textContent = "";
+  slang.forEach((x, i) => {
+    const li = document.createElement("li");
+    const w = document.createElement("span"); w.className = "w"; w.textContent = x.w;
+    const m = document.createElement("span"); m.className = "m"; m.textContent = x.m;
+    const del = document.createElement("button"); del.type = "button"; del.textContent = "빼기";
+    del.setAttribute("aria-label", x.w + " 빼기");
+    del.onclick = () => { slang.splice(i, 1); persistSlang(); renderSlang(); };
+    li.append(w, del, m);
+    if (x.e) { const e = document.createElement("span"); e.className = "e"; e.textContent = "“" + x.e + "”"; li.append(e); }
+    ul.append(li);
+  });
+}
+function addSlang(ev) {
+  ev.preventDefault();
+  const w = $("sWord").value.trim(), m = $("sMean").value.trim(), e = $("sEx").value.trim();
+  if (!w || !m) { $("slangNote").textContent = "유행어와 뜻을 둘 다 적어 주세요."; return; }
+  if (slang.length >= 60) { $("slangNote").textContent = "60개까지만 넣을 수 있어요. 안 쓰는 말을 빼 주세요."; return; }
+  const i = slang.findIndex(x => x.w === w);
+  if (i >= 0) slang.splice(i, 1);
+  slang.unshift({ w, m, e });
+  persistSlang(); renderSlang();
+  $("sWord").value = $("sMean").value = $("sEx").value = ""; $("slangNote").textContent = ""; $("sWord").focus();
+}
+function slangPrompt() {
+  if (!slang.length) return "";
+  return "\n[요즘 유행어 사전]\n" + slang.map(x => `- ${x.w}: ${x.m}${x.e ? " (예: " + x.e + ")" : ""}`).join("\n") +
+    "\n- 위 유행어는 요즘 초등학생들이 실제로 쓰는 말이다. 사용자가 쓰면 바로 알아듣고 자연스럽게 받아쳐라.\n- 캐릭터 성격에 맞게 한 답장에 0~2개 정도만 자연스럽게 섞어 써라. 남발하지 마라. 소심하거나 새침한 캐릭터는 덜 쓰고, 장난꾸러기나 인싸 캐릭터는 더 쓴다.\n- 사전에 없는 유행어를 지어내지 마라. 욕이 섞인 말은 쓰지 마라.\n";
+}
+
 function showView(id) {
-  for (const v of ["selectView", "chatView", "makeView"]) $(v).hidden = v !== id;
+  for (const v of ["selectView", "chatView", "makeView", "slangView"]) $(v).hidden = v !== id;
 }
 function renderSwatches(selected) {
   const s = $("swatches"); s.textContent = "";
@@ -683,7 +768,7 @@ ${c.persona}${c.speech ? "\n말투: " + SPEECH[c.speech] : ""}
 - 무섭거나 폭력적이거나 어른들 이야기 같은 부적절한 요청은 "그런 얘기 말고 딴 얘기 하자"처럼 넘기고 점수를 조금 깎는다.
 - 사용자가 진짜로 힘들거나 위험한 일(괴롭힘, 다침 등)을 말하면 캐릭터로서 걱정해 주고, 부모님이나 선생님께 꼭 말하라고 권한다.
 ${mode === "sulk" ? SULK_RULES : "- foul은 항상 false로 둔다."}
-
+${slangPrompt()}
 [출력 형식]
 아래 JSON 하나만 출력한다. 다른 글자는 쓰지 마라.
 {"reply": "캐릭터의 메신저 답장", "affection_delta": 정수, "mood": "신남|기쁨|평온|당황|서운|속상 중 하나", "thought": "캐릭터의 속마음 한 문장", "foul": true 또는 false}
@@ -766,6 +851,11 @@ $("makeBack").onclick = () => { aiCtl?.abort(); closeMaker(); };
 $("makeCancel").onclick = () => { aiCtl?.abort(); closeMaker(); };
 $("makeForm").addEventListener("submit", saveMaker);
 $("aiFill").onclick = aiFill;
+$("slangOpen").onclick = () => { renderSlang(); showView("slangView"); setTimeout(() => $("sWord").focus(), 50); };
+$("slangBack").onclick = () => { showView("selectView"); renderCards(); };
+$("slangForm").addEventListener("submit", addSlang);
+$("slangReset").onclick = () => { slang = DEFAULT_SLANG.slice(); persistSlang(); renderSlang(); };
+renderSlang();
 for (const id of ["fName", "fTag", "fAff"]) $(id).addEventListener("input", updatePreview);
 $("resetBtn").onclick = resetChat;
 $("sendBtn").onclick = send;
