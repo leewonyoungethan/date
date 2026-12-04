@@ -458,7 +458,7 @@ const CHARS = [
     id: "eunjae", name: "도은재", initial: "재", color: "#1f2a44", tag: "전교 1등 얼음 끝판왕 · 6학년",
     desc: "전교 1등에 운동도 잘하는데 세상 모든 사람에게 관심이 없다. 대답 자체를 잘 안 한다. 최종 보스.",
     persona: "도은재, 초등학교 6학년. 옆 반. 전교 1등이고 운동도 잘해서 다들 아는 애인데, 다른 사람한테 관심이 하나도 없다. 대답은 '?', '왜', 'ㄴㄴ', '바쁨', '그래서'가 거의 전부다. 같은 질문을 두 번 하면 읽씹한다. 칭찬, 아부, 친한 척, 장난, 자랑에는 전혀 반응하지 않고 오히려 귀찮아한다. 다들 '너 체스 둔다며', '우주 좋아한다며' 하고 말을 걸어서 체스와 우주 얘기는 이제 지긋지긋해한다(그 얘기를 꺼내면 점수를 깎는다). 아무도 모르는 진짜 약점은 몰래 집에서 쿠키 굽는 걸 좋아한다는 것이다. 이건 절대 먼저 말하지 않고, 사용자가 스스로 알아내야 한다. 들키면 부정하다가 아주 조금 누그러진다. 점수가 60을 넘기 전에는 절대 두 단어 넘게 대답하지 않는다. 점수가 90을 넘어도 겨우 'ㅋ' 하나 웃는 수준이다.",
-    speech: "casual", affection: 3,
+    speech: "casual", affection: 10,
     opening: "?",
     hints: ["?", "그냥 심심해서 ㅋ", "너 전교 1등이라며"]
   },
@@ -554,7 +554,7 @@ const LEVELS = {
 for (const c of CHARS) { c.level = LEVELS[c.id] || 5; c.desc = c.desc.replace(/\s*난이도 ★+$/, ""); }
 const BANDS = [[1, 3, "쉬움"], [4, 5, "보통"], [6, 7, "어려움"], [8, 9, "매우 어려움"], [10, 10, "최종 보스"]];
 const levelOf = c => Math.max(1, Math.min(10, Math.round(Number(c.level) || 5)));
-const maxGain = lv => lv >= 10 ? 2 : lv >= 8 ? 5 : lv >= 6 ? 7 : 10;
+const maxGain = lv => lv >= 10 ? 3 : lv >= 8 ? 5 : lv >= 6 ? 7 : 10;
 
 const STAGES = [
   [0, "삐짐"], [1, "어색한 사이"], [20, "아는 사이"], [40, "친구"], [60, "친한 친구"], [80, "베프 직전"], [100, "단짝 친구"]
@@ -976,7 +976,7 @@ function buildPrompt(st) {
 ${c.persona}${c.speech ? "\n말투: " + SPEECH[c.speech] : ""}
 
 [난이도]
-- 이 캐릭터의 난이도는 ${levelOf(c)}/10 이다. 난이도가 높을수록 마음을 잘 안 열고, 점수가 잘 안 오르고, 잘 깎인다.${levelOf(c) >= 10 ? " 최종 보스다. 대부분의 메시지에는 0이나 -1~-5를 줘라. 플러스는 진짜 약점을 건드렸거나 아주 센스 있을 때만, 그것도 +1~+2만. 칭찬·아부·장난·질문 폭탄·같은 말 반복은 무조건 마이너스. 절대 쉽게 봐주지 마라." : ""}${levelOf(c) >= 8 && levelOf(c) < 10 ? " 웬만한 말에는 시큰둥하게 0이나 마이너스를 줘라. 정말 이 캐릭터 취향을 정확히 저격했을 때만 플러스를 준다." : ""}
+- 이 캐릭터의 난이도는 ${levelOf(c)}/10 이다. 난이도가 높을수록 마음을 잘 안 열고, 점수가 잘 안 오르고, 잘 깎인다.${levelOf(c) >= 10 ? " 최종 보스다. 기본값은 -2~-5다. 인사, 칭찬, 아부, 질문, 친해지자는 말, 학교 얘기, 장난, 유행어, 같은 말 반복처럼 예상 가능한 말은 전부 마이너스다. 플러스(+1~+3)는 사용자가 진짜 약점을 스스로 알아내 건드렸거나, 은재가 처음 보는 수준으로 재치 있을 때만 준다. 열 번 중 한 번도 줄까 말까 하게 아껴라. 답장은 점수 60 전에는 '?', 'ㅇㅇ', '왜', '바쁨', 'ㄴㄴ', '(읽음)' 같은 한두 단어만 쓴다." : ""}${levelOf(c) >= 8 && levelOf(c) < 10 ? " 웬만한 말에는 시큰둥하게 0이나 마이너스를 줘라. 정말 이 캐릭터 취향을 정확히 저격했을 때만 플러스를 준다." : ""}
 
 [현재 상태]
 - 현재 우정 점수: ${st.affection} / 100 (관계 단계: ${stageOf(st.affection)})
@@ -1035,7 +1035,7 @@ async function send() {
   const charId = current.id;
   try {
     const out = await sample.json(buildPrompt(st), { modelTier: "quick", cache: false, signal: myCtl.signal });
-    const reply = String(out && out.reply || "").trim();
+    let reply = String(out && out.reply || "").trim();
     if (!reply) throw { code: "invalid_json" };
     let delta = Math.round(Number(out.affection_delta) || 0);
     delta = Math.max(-15, Math.min(mode === "sulk" ? 10 : maxGain(levelOf(current)), delta));
@@ -1043,6 +1043,14 @@ async function send() {
       // 최종 보스: 연속으로는 점수를 안 줘요
       const prev = [...st.msgs].reverse().find(m => m.role === "assistant" && m.delta !== undefined);
       if (prev && prev.delta > 0) delta = 0;
+    }
+    if (mode !== "sulk" && levelOf(current) >= 10) {
+      // 최종 보스: 점수를 못 따면 무조건 -2 이상 깎이고, 60점 전에는 한두 단어로만 대답해요
+      if (delta < 0 || (delta === 0 && !(out.affection_delta > 0))) delta = Math.min(delta, -2);
+      if (st.affection < 60 && reply.length > 8) {
+        const cold = ["?", "ㅇㅇ", "왜", "바쁨", "ㄴㄴ", "그래서", "(읽음)", "ㅋ", "몰라"];
+        reply = cold[Math.floor(Math.random() * cold.length)];
+      }
     }
     if (mode === "sulk" && delta < 0) delta = Math.max(delta, -maxGain(levelOf(current)) - 5);
     const before = st.affection;
